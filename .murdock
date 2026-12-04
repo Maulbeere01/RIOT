@@ -70,6 +70,9 @@ esac
 : ${TEST_BOARDS_LLVM_COMPILE:="iotlab-m3 native32 native64 nrf52dk mulle nucleo-f401re samr21-xpro slstk3402a"}
 #: ${TEST_BOARDS_LLVM_COMPILE:=${QUICKBUILD_BOARDS}}
 
+# Fuzzing apps are additionally compiled with AFL on these boards.
+: ${TEST_BOARDS_AFL_COMPILE:="native64"}
+
 : ${TEST_WITH_CONFIG_SUPPORTED:="examples/advanced/suit_update tests/drivers/at86rf2xx_aes"}
 
 export RIOT_CI_BUILD=1
@@ -283,6 +286,11 @@ get_supported_toolchains() {
     if is_in_list "${board}" "${TEST_BOARDS_LLVM_COMPILE}"; then
         toolchains="$(make -s --no-print-directory -C${appdir} BOARD=${board} \
                       info-toolchains-supported 2> /dev/null | grep -o -e "llvm" -e "gnu")"
+    fi
+
+    # also compile the fuzzing apps with AFL
+    if startswith "fuzzing/" "${appdir}" && is_in_list "${board}" "${TEST_BOARDS_AFL_COMPILE}"; then
+        toolchains="${toolchains} afl"
     fi
     echo "${toolchains}"
 }
